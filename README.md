@@ -67,6 +67,27 @@ task-manager-kering/
 
 # ⚙️ **Getting Started**
 
+You have **two options** to run the application:
+
+### **Option 1: Docker (Recommended)**
+
+The easiest way to get started:
+
+```bash
+docker-compose up
+```
+
+This will start:
+- PostgreSQL database on port 5432
+- Backend API on port 5000
+- Frontend on port 3000
+
+Access the app at **http://localhost:3000**
+
+---
+
+### **Option 2: Local Development**
+
 ## 1. Clone the repository
 
 ```bash
@@ -157,6 +178,18 @@ Frontend runs at:
 ```
 http://localhost:3000
 ```
+
+---
+
+## 8. Run both Backend & Frontend together
+
+From the **root directory**, run:
+
+```bash
+npm start
+```
+
+This uses **concurrently** to start both servers simultaneously.
 
 ---
 

@@ -19,7 +19,7 @@ function App() {
       setTasks(res.data);
     } catch {
       setError(
-        "Failed to fetch tasks. Make sure the backend is running on port 3001."
+        "Failed to fetch tasks."
       );
     } finally {
       setLoading(false);
