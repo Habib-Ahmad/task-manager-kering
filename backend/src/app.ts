@@ -1,5 +1,6 @@
 import express from "express";
 import cors from "cors";
+import helmet from "helmet";
 import logger from "./config/logger";
 import taskRoutes from "./tasks/task.routes";
 import { requestLogger } from "./middlewares/requestLogger";
@@ -7,7 +8,12 @@ import { errorHandler } from "./middlewares/errorHandler";
 
 const app = express();
 
-app.use(cors());
+app.use(helmet());
+app.use(
+  cors({
+    origin: "http://localhost:3000",
+  })
+);
 app.use(express.json());
 
 // Request logging middleware
