@@ -74,6 +74,8 @@ You have **two options** to run the application:
 The easiest way to get started:
 
 ```bash
+git clone <repo-url>
+cd task-manager-kering
 docker-compose up
 ```
 
