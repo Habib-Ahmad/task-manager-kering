@@ -1,6 +1,7 @@
 import express from "express";
 import cors from "cors";
 import logger from "./config/logger";
+import taskRoutes from "./tasks/task.routes";
 
 const app = express();
 
@@ -14,5 +15,7 @@ app.get("/health", (req, res) => {
     timestamp: new Date().toISOString(),
   });
 });
+
+app.use("/api/tasks", taskRoutes);
 
 export default app;
