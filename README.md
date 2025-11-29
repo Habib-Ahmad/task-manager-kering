@@ -1,4 +1,4 @@
-# 🚀 **Kering Task Manager — Fullstack Developer Assessment**
+# 🚀 **Task Manager — Fullstack Developer Assessment**
 
 A full-stack task management application built for the Kering technical assessment.
 The project includes a **TypeScript Express API**, **PostgreSQL with Prisma**, **React + Vite frontend**, **Zod validation**, **Winston structured logging**, and **Jest tests** — following DevSecOps guidelines and clean architecture principles.
@@ -15,6 +15,7 @@ The project includes a **TypeScript Express API**, **PostgreSQL with Prisma**, *
 - Prisma ORM
 - Zod (validation)
 - Winston (logging)
+- Helmet (security headers)
 - Jest + Supertest (testing)
 
 ### **Frontend**
@@ -29,6 +30,9 @@ The project includes a **TypeScript Express API**, **PostgreSQL with Prisma**, *
 - dotenv for configuration
 - Structured logs
 - Error handling middleware
+- Helmet.js
+- CORS configured
+- Docker support
 - Concurrently for multi-app startup
 
 ---
@@ -41,7 +45,7 @@ task-manager-kering/
     src/
       config/       # DB + logger setup
       tasks/        # Routes, controllers, services, repository
-      middlewares/  # Validation and error handling
+      middlewares/  # Validation, logging, error handling
       app.ts
       index.ts
     prisma/
@@ -49,6 +53,7 @@ task-manager-kering/
     tests/
       task.routes.test.ts
       task.service.test.ts
+    Dockerfile
     package.json
     tsconfig.json
 
@@ -58,8 +63,10 @@ task-manager-kering/
       App.tsx
       types.ts
     vite.config.ts
+    Dockerfile
     package.json
 
+  docker-compose.yml
   package.json     # Root - concurrently setup
 ```
 
@@ -69,26 +76,29 @@ task-manager-kering/
 
 You have **two options** to run the application:
 
-### **Option 1: Docker (Recommended)**
+---
 
-The easiest way to get started:
+# 🐳 **Option 1: Run with Docker (Recommended)**
 
 ```bash
 git clone <repo-url>
 cd task-manager-kering
-docker-compose up
+docker-compose up --build
 ```
 
-This will start:
-- PostgreSQL database on port 5432
-- Backend API on port 5000
-- Frontend on port 3000
+This starts:
 
-Access the app at **http://localhost:3000**
+- **PostgreSQL** → localhost:5432
+- **Backend API** → [http://localhost:5000](http://localhost:5000)
+- **Frontend** → [http://localhost:3000](http://localhost:3000)
+
+Open the app:
+
+👉 **[http://localhost:3000](http://localhost:3000)**
 
 ---
 
-### **Option 2: Local Development**
+# 🖥 **Option 2: Local Development**
 
 ## 1. Clone the repository
 
@@ -113,18 +123,9 @@ npm install
 Create `.env`:
 
 ```
-DATABASE_URL="postgresql://USER:PASSWORD@localhost:5432/kering_task_manager?schema=public"
+DATABASE_URL="postgresql://postgres:password@localhost:5432/task_manager_kering?schema=public"
 PORT=5000
-```
-
-Also ensure `prisma.config.ts` includes:
-
-```ts
-datasource: {
-  db: {
-    url: process.env.DATABASE_URL!;
-  }
-}
+NODE_ENV=development
 ```
 
 ---
@@ -144,11 +145,9 @@ npx prisma generate
 npm run dev
 ```
 
-Backend runs at:
+Backend runs on:
 
-```
-http://localhost:5000
-```
+👉 **[http://localhost:5000](http://localhost:5000)**
 
 ---
 
@@ -175,23 +174,9 @@ server: {
 npm run dev
 ```
 
-Frontend runs at:
+Frontend runs on:
 
-```
-http://localhost:3000
-```
-
----
-
-## 8. Run both Backend & Frontend together
-
-From the **root directory**, run:
-
-```bash
-npm start
-```
-
-This uses **concurrently** to start both servers simultaneously.
+👉 **[http://localhost:3000](http://localhost:3000)**
 
 ---
 
@@ -281,7 +266,7 @@ Delete a task.
 
 ## **GET /health**
 
-Health check endpoint.
+Basic health check.
 
 **Response**
 
@@ -296,23 +281,26 @@ Health check endpoint.
 
 # 🧩 **Architecture Overview**
 
-The backend follows a clean layered architecture:
+Backend follows a clean layered architecture:
 
 ```
 Route → Controller → Service → Repository → DB
 ```
 
+![Backend Architecture](backend-architecture.png)
+![High Level Architecure](high-level-architecture.png)
+
 ### **Routes**
 
-Define endpoints and link controllers.
+Define endpoints and map to controllers.
 
 ### **Controllers**
 
-Translate HTTP → business logic.
+Handle HTTP → service translation.
 
 ### **Services**
 
-Business rules and validation.
+Business logic and validation.
 
 ### **Repository**
 
@@ -321,35 +309,65 @@ Prisma database abstraction.
 ### **Middleware**
 
 - Zod validation
+- Request logging (Winston)
 - Centralized error handler
-- Request logging using Winston
+- Helmet security headers
+- CORS
 
 ### **Config**
 
 - Prisma client
-- Winston logger
+- Logger setup
 
 ---
 
-# 🔒 **Security & DevSecOps Considerations**
+# 🔒 **Security & DevSecOps Considerations (DEV-SECURITY-BP01)**
 
-✔ Input validation with Zod on every mutating route
+✔ **Helmet.js enabled** for secure default headers:
 
-✔ Error handler masks internal errors
+- XSS protection
+- Clickjacking protection
+- MIME sniffing block
+- HSTS (in production)
 
-✔ No stack traces leak in production
+✔ **CORS properly configured**
 
-✔ JSON structured logs (Winston)
+```ts
+app.use(
+  cors({
+    origin: ["http://localhost:3000"],
+    methods: ["GET", "POST", "PUT", "PATCH", "DELETE"],
+  })
+);
+```
 
-✔ CORS enabled
+✔ **HTTPS considerations documented**
+Production deployments should be secured behind HTTPS using a reverse proxy such as **Nginx**, **Traefik**, or a cloud load balancer.
 
-✔ Uses environment variables (no secrets committed)
+✔ **Rate limiting considerations documented**
+Recommended for production (not enabled by default):
 
-✔ Prisma automatically prevents SQL injection
+```ts
+import rateLimit from "express-rate-limit";
 
-✔ Tests include negative / error paths
+const limiter = rateLimit({
+  windowMs: 60_000,
+  max: 100,
+});
+app.use(limiter);
+```
 
-✔ Health check endpoint for monitoring
+✔ **Input validation with Zod** on all mutating routes
+
+✔ **Centralized error handling** (no stack traces in production)
+
+✔ **Structured logging** with Winston
+
+✔ **Environment variables** (no secrets in version control)
+
+✔ **Prisma prevents SQL injection by design**
+
+✔ **Health check endpoint implemented**
 
 ---
 
@@ -364,12 +382,11 @@ npm run test
 
 ### **Included Tests**
 
-- Service layer unit tests
-- Route integration tests (Supertest)
-- Invalid inputs
-- Missing fields
+- Unit tests (service layer)
+- Integration tests (routes via Supertest)
+- Validation failures
 - Non-existent resources
-- Basic injection-style invalid data
+- Error cases
 
 ---
 
@@ -378,27 +395,27 @@ npm run test
 - Create tasks
 - Toggle tasks
 - Delete tasks
-- Filter by “all”, “pending”, “completed”
+- Filter tasks by _all_, _pending_, _completed_
 - Stats cards (total, completed, pending)
-- Optimistic UI updates
+- Loading screens
 - Error alerts
-- Loading states
-- Fully styled with Tailwind
+- Optimistic UI updates
+- Fully styled with Tailwind CSS
 
 ---
 
-# 🏃 **Run Both Apps Together**
+# 🏃 **Run Both Apps Together Locally**
 
-In the root folder:
+From the project root:
 
 ```bash
-npm run dev
+npm start
 ```
 
-This uses `concurrently` to start:
+Starts:
 
-- backend on **5000**
-- frontend on **3000**
+- Backend → port 5000
+- Frontend → port 3000
 
 ---
 
@@ -417,3 +434,29 @@ npm start
 npm run build
 npm run preview
 ```
+
+---
+
+# 🎉 **Project Completed**
+
+This project successfully implements:
+
+✔ Full CRUD Task API
+
+✔ Prisma + PostgreSQL
+
+✔ Zod validation
+
+✔ Robust error handling
+
+✔ Logging
+
+✔ Frontend UI with filters and stats
+
+✔ DevSecOps best practices
+
+✔ Docker support
+
+✔ Automated testing
+
+✔ Clean architecture
